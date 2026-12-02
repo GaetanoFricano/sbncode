@@ -29,8 +29,8 @@ struct BooNENtuple
 
     class BooNe
     {
-        TTree *myTree;
-        TFile *myFile;
+        TTree *myTree = nullptr;
+        TFile *myFile = nullptr;
         bool debug = false;
         // bool debug = true;
         std::string filename;
@@ -38,12 +38,23 @@ struct BooNENtuple
     public:
         BooNENtuple myNtuple;
         BooNe(){};
+        // the reader owns its file: close it when the reader is deleted
+        ~BooNe()
+        {
+            if (myFile) {
+                myFile->Close();
+                delete myFile;
+            }
+        }
+        BooNe(const BooNe &) = delete;
+        BooNe &operator=(const BooNe &) = delete;
         BooNe(std::string Filename)
         {
             filename = Filename;
-            std::cout << "loading file" << filename << std::endl;
+            if (debug) std::cout << "loading file" << filename << std::endl;
             SetRootFile();
-            std::cout << "Branches addres set" << std::endl;
+            if (debug) std::cout << "Branches addres set" << std::endl;
+
             if (debug)
             {
                 std::cout << "Printting first entry" << std::endl;

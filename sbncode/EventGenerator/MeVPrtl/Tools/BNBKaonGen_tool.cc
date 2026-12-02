@@ -10,6 +10,7 @@
 #include "art/Persistency/Common/PtrMaker.h"
 #include "art/Utilities/ToolMacros.h"
 #include "cetlib/cpu_timer.h"
+#include "cetlib_except/exception.h"
 #include "fhiclcpp/ParameterSet.h"
 #include "messagefacility/MessageLogger/MessageLogger.h"
 #include "CLHEP/Random/RandFlat.h"
@@ -243,24 +244,33 @@ const bsim::BooNe *BNBKaonGen::GetNextEntry() {
     if (fFileIndex >= fFluxFiles.size()) {
       fFileIndex = 0;
     }
-    // if (fFileIndex >= fFluxFiles.size()) {
-    //  throw cet::exception("FluxReader Out of Files", 
-    //                       "At file index (" + std::to_string(fFileIndex) + ") of available files (" + std::to_string(fFluxFiles.size()) + ").");
-    // }
 
-    if(fVerbose) std::cout << "New file: " << fFluxFiles[fFileIndex] << " at index: " << fFileIndex << " of: " << fFluxFiles.size() << std::endl;
-    if (fFluxFile) delete fFluxFile;
-    fFluxFile = new TFile(fFluxFiles[fFileIndex].c_str());
+    if (fVerbose) std::cout << "New file: " << fFluxFiles[fFileIndex] << " at index: " << fFileIndex << " of: " << fFluxFiles.size() << std::endl;
+
+    // close the previous file
+    if (fFluxFile) {
+      delete fFluxFile;
+      fFluxFile = nullptr;
+    }
+
+    // delete the previous BooNE reader (it owns its own TFile): before this,
+    // a new reader was allocated for every file and never released
+    if (fBooNe) {
+      delete fBooNe;
+      fBooNe = nullptr;
+    }
+
+    fFluxFile = TFile::Open(fFluxFiles[fFileIndex].c_str(), "READ");
+    if (!fFluxFile || fFluxFile->IsZombie()) {
+      throw cet::exception("BNBKaonGen") << "Cannot open flux file " << fFluxFiles[fFileIndex] << "\n";
+    }
     fFluxTree = (TTree*)fFluxFile->Get(fTreeName.c_str());
-    // fFluxTree->SetBranchAddress("dk2nu",&fDk2Nu);
     fBooNe = new bsim::BooNe(fFluxFiles[fFileIndex].c_str());
 
     // Start at a random index in this file
     fEntryStart = CLHEP::RandFlat::shootInt(fEngine, fFluxTree->GetEntries()-1);
     fEntry = fEntryStart;
 
-    // load the POT in this file
-    // fThisFilePOT = LoadPOT();
     fNewFile = false;
   }
   else {
