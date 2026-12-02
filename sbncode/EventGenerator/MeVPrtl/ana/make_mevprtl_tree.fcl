@@ -1,0 +1,37 @@
+process_name: MakeTree
+
+services:
+{
+  message:
+  {
+    destinations:
+    {
+      cout: { type: "cout" threshold: "INFO" }
+    }
+  }
+
+  TFileService: { fileName: "mevprtl_truth_tree.root" }
+}
+
+source:
+{
+  module_type: RootInput
+  # input file(s): lar -c make_mevprtl_tree.fcl -s <file>
+}
+
+physics:
+{
+  analyzers:
+  {
+    mk:
+    {
+      module_type: MeVPrtlTruthTreeMaker
+      InputTag: "generator"      # label of the MeVPrtlGen producer
+      TreeName: "mevprtl"
+      OneEntryPerTruth: true
+    }
+  }
+
+  analyze: [ mk ]
+  end_paths: [ analyze ]
+}

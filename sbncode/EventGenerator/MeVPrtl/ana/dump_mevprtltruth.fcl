@@ -1,0 +1,37 @@
+process_name: Dump
+
+services:
+{
+  message:
+  {
+    destinations:
+    {
+      cout:
+      {
+        type: "cout"
+        threshold: "INFO"
+      }
+    }
+  }
+}
+
+source:
+{
+  module_type: RootInput
+  # input file(s): lar -c dump_mevprtltruth.fcl -s <file>
+}
+
+physics:
+{
+  analyzers:
+  {
+    dump:
+    {
+      module_type: MeVPrtlTruthDumper
+      InputTag: "generator"
+    }
+  }
+
+  analyze: [ dump ]
+  end_paths: [ analyze ]
+}
